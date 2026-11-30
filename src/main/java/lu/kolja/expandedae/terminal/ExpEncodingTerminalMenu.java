@@ -36,14 +36,22 @@ public class ExpEncodingTerminalMenu extends PatternEncodingTermMenu {
     @Override
     public void encode() {
         super.encode();
+        // The refill is server work: on the client, super.encode() only sends the "encode" action.
+        if (isClientSide()) return;
         var node = this.getGridNode();
         var blankPatternSlot = ((AccessorPatternEncodingTermMenu) this).getBlankPatternSlot();
 
-        if (!(this instanceof ExpWETMenu wetMenu) || wetMenu.itemMenuHost == null) return;
-        var terminalItem = wetMenu.itemMenuHost.getItemStack();
-
-        IUpgradeInventory inventory = ((IUpgradeableItem) terminalItem.getItem()).getUpgrades(terminalItem);
-        if (!inventory.isInstalled(ExpItems.PATTERN_REFILLER_CARD)) return;
+        if (this instanceof ExpWETMenu wetMenu) {
+            // The wireless terminal refills only with a Pattern Refiller Card in its upgrade slots.
+            if (wetMenu.itemMenuHost == null) return;
+            var terminalItem = wetMenu.itemMenuHost.getItemStack();
+            IUpgradeInventory inventory = ((IUpgradeableItem) terminalItem.getItem()).getUpgrades(terminalItem);
+            if (!inventory.isInstalled(ExpItems.PATTERN_REFILLER_CARD)) return;
+        } else if (!(getTarget() instanceof ExpEncodingTerminalPart)) {
+            // nic patch: the PLACED Expanded terminal has no upgrade slots for the card, so it always refills
+            // from the network it sits on. Any other host keeps upstream's behaviour (no refill).
+            return;
+        }
 
         var blankPatternSlotCount = blankPatternSlot.getItem().getCount();
         if (node == null) return;
